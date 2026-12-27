@@ -164,6 +164,16 @@ PlasmoidItem {
         sortMode: NotificationManager.Notifications.SortByDate
         sortOrder: Qt.DescendingOrder
     }
+    NotificationManager.Notifications {      // only jobs (copying, downloads …): live cards, history stays untouched
+        id: notifJobs
+        showNotifications: false
+        showJobs: true
+        showExpired: true
+        showDismissed: true
+        groupMode: NotificationManager.Notifications.GroupDisabled
+        sortMode: NotificationManager.Notifications.SortByDate
+        sortOrder: Qt.DescendingOrder
+    }
     NotificationManager.Settings { id: notifSettings; live: true }
     // muted notifications (bell on a card, undo in Settings → Notifications): [{app, summary}], summary "" = whole app
     readonly property var muted: { try { return JSON.parse(Plasmoid.configuration.muted || "[]"); } catch (e) { return []; } }
@@ -197,6 +207,7 @@ PlasmoidItem {
     NotificationPopups {
         dash: root
         source: notifHistory
+        jobs: notifJobs
         active: Plasmoid.configuration.chromatiaPopups
         seconds: Math.max(3, Plasmoid.configuration.popupSeconds)
         hideInFullscreen: Plasmoid.configuration.hideInFullscreen
@@ -841,6 +852,7 @@ PlasmoidItem {
                             NotificationsPage {
                                 dash: root
                                 history: notifHistory
+                                jobs: notifJobs
                             }
                         }
                     }

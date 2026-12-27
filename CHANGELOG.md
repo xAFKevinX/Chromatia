@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.0
+- **Progress cards for copying and other KDE jobs**: a card in the Chromatia popup look at the top right shows the title, a progress bar, percent, copied/total size, speed and time left. KDE's own popups stay hidden.
+  - *Pause*/*Resume* and *Cancel*, if the job supports them (Dolphin copies do).
+  - Several jobs at once stack. Jobs shorter than 1.5 seconds show no card.
+  - Hover the card and click × to hide it; the job keeps running. Running jobs are always listed at the top of the dashboard's *Notifications* tab.
+  - When a job is done, the card shows *Done* with *Open folder* for a few seconds, then slides out. Errors get a red border, show KDE's message and stay until you close them.
+  - Do not disturb and fullscreen hide the card like other popups. If the job is still running afterwards, the card comes back.
+
 ## 1.9.0
 - **Mute notifications with one click**: hover a notification (in the dashboard or a popup) and two buttons appear next to the ×.
   - *Mute this kind* stops notifications from that app with the same title, e.g. only Discord's missed calls. Everything else from the app still comes through.

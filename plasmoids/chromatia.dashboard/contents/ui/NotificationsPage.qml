@@ -1,4 +1,4 @@
-// Dashboard tab "Notifications": everything that came in, newest first.
+// Dashboard tab "Notifications": running jobs on top, then everything that came in, newest first.
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
@@ -9,6 +9,7 @@ Rectangle {
 
     required property var dash
     required property var history        // NotificationManager.Notifications (history)
+    required property var jobs           // NotificationManager.Notifications (jobs only)
 
     radius: 20
     color: dash.cCard
@@ -61,9 +62,42 @@ Rectangle {
         }
     }
 
+    Column {             // running jobs, also those whose popup was clicked away
+        id: running
+        anchors.top: head.bottom
+        anchors.topMargin: 12
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: 12
+        spacing: 8
+        Repeater {
+            model: page.jobs
+            delegate: JobCard {
+                required property int index
+                required property var model
+                visible: !stopped
+                width: running.width - 6
+                dash: page.dash
+                jobs: page.jobs
+                row: index
+                job: model.jobDetails
+                jobState: model.jobState || 0
+                jobError: model.jobError || 0
+                percentage: model.percentage || 0
+                suspendable: model.suspendable === true
+                killable: model.killable === true
+                title: model.summary || ""
+                appName: model.applicationName || ""
+                iconSource: model.applicationIconName || model.iconName || ""
+                color: hovered ? page.dash.cCard2 : Qt.alpha(page.dash.cBase, 0.55)
+                closable: false          // the tab always lists running jobs
+            }
+        }
+    }
+
     ListView {
         id: list
-        anchors.top: head.bottom
+        anchors.top: running.height > 0 ? running.bottom : head.bottom
         anchors.topMargin: 12
         anchors.left: parent.left
         anchors.right: parent.right

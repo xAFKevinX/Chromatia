@@ -1,6 +1,7 @@
 // Chromatia notification popups: slide in at the top right, slide out after their time.
 // KDE's own popups are hidden by the KWin script "chromatia-notifications" while these are on.
 // The popups keep their own list, so KDE's (hidden) popup timer can't cut them short.
+// Running jobs (copying, downloads …) get a live card on top that stays while the job runs.
 import QtQuick
 import QtQuick.Shapes
 import org.kde.plasma.core as PlasmaCore
@@ -12,6 +13,8 @@ PlasmaCore.Dialog {
 
     required property var dash
     required property var source             // NotificationManager.Notifications (the history)
+    required property var jobs               // NotificationManager.Notifications with only the jobs
+    property int jobsShown: 0                // job cards on screen
     property rect screenRect: Qt.rect(0, 0, 1920, 1080)
     property bool active: true
     property int seconds: 8                  // Settings → Notifications
@@ -25,7 +28,7 @@ PlasmaCore.Dialog {
     readonly property int rad: 28             // rounded outer corner
     readonly property int pad: 12
     readonly property int bodyW: cardWidth + 2 * pad
-    readonly property int targetH: shown.count > 0 ? list.implicitHeight + 2 * pad : 0
+    readonly property int targetH: shown.count + jobsShown > 0 ? list.implicitHeight + 2 * pad : 0
     property real bodyH: targetH
     Behavior on bodyH { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
     // no popups while do-not-disturb is on or a fullscreen app (game, video) is focused
@@ -37,7 +40,7 @@ PlasmaCore.Dialog {
     backgroundHints: PlasmaCore.Dialog.NoBackground
     location: PlasmaCore.Types.Floating
     hideOnWindowDeactivate: false
-    visible: active && !suppressed && (shown.count > 0 || bodyH > 1)
+    visible: active && !suppressed && (shown.count + jobsShown > 0 || bodyH > 1)
     x: screenRect.x + screenRect.width - frameRight - (bodyW + inv)
     y: screenRect.y + frameTop
 
@@ -130,6 +133,57 @@ PlasmaCore.Dialog {
             id: list
             width: win.cardWidth
             spacing: 8
+
+            Column {     // job cards: values live from the job model, no copies
+                visible: height > 0
+                width: win.cardWidth
+                Repeater {
+                    model: win.jobs
+                    delegate: Item {
+                        id: js
+                        required property int index
+                        required property var model
+                        readonly property bool running: model.jobState !== NotificationManager.Notifications.JobStateStopped
+                        property bool ready: false      // short jobs never flash a card
+                        property bool seen: false       // was on screen while running: may show "Done" or the error
+                        property bool hidden: false     // × or done; the job itself keeps going
+                        readonly property bool show: win.active && !win.suppressed && !hidden && (running ? ready : seen)
+                        onShowChanged: { if (show && running) seen = true; win.jobsShown += show ? 1 : -1; }
+                        Component.onDestruction: if (show) win.jobsShown -= 1
+                        // finished while do-not-disturb or fullscreen hid it: no late "Done"
+                        onRunningChanged: if (!running && (win.suppressed || !win.active)) hidden = true
+                        Timer { interval: 1500; running: true; onTriggered: js.ready = true }
+                        Timer {      // "Done" for a moment, errors stay
+                            interval: 6000
+                            running: js.show && !js.running && !jc.failed && !jc.hovered
+                            onTriggered: js.hidden = true
+                        }
+                        width: win.cardWidth
+                        height: show ? jc.height + 8 : 0
+                        Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                        clip: true
+                        JobCard {
+                            id: jc
+                            dash: win.dash
+                            jobs: win.jobs
+                            row: js.index
+                            job: js.model.jobDetails
+                            jobState: js.model.jobState || 0
+                            jobError: js.model.jobError || 0
+                            percentage: js.model.percentage || 0
+                            suspendable: js.model.suspendable === true
+                            killable: js.model.killable === true
+                            title: js.model.summary || ""
+                            appName: js.model.applicationName || ""
+                            iconSource: js.model.applicationIconName || js.model.iconName || ""
+                            width: win.cardWidth
+                            opacity: js.show ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 260 } }
+                            onCloseClicked: js.hidden = true
+                        }
+                    }
+                }
+            }
 
             Repeater {
                 id: cards
